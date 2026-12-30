@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private game account profile, lifetime statistics, tutorial state, settings, and control bindings for a FootVerse 27 player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public in-game display name.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "avatarColor": {
+          "type": "string",
+          "description": "Hex color for player avatar.",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "avatarEmoji": {
+          "type": "string",
+          "description": "Emoji icon for player avatar.",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "preferredTeamId": {
+          "type": "string",
+          "description": "Preferred club or national team ID.",
+          "minLength": 1,
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "badge": {
+          "type": "string",
+          "description": "Cosmetic profile badge.",
+          "enum": ["starter", "striker", "playmaker", "champion", "founder"]
+        },
+        "tutorialSeen": {
+          "type": "boolean",
+          "description": "Whether the player has completed or dismissed the first-time tutorial."
+        },
+        "matchesPlayed": {
+          "type": "number",
+          "description": "Total completed matches."
+        },
+        "wins": {
+          "type": "number",
+          "description": "Total wins."
+        },
+        "draws": {
+          "type": "number",
+          "description": "Total draws."
+        },
+        "losses": {
+          "type": "number",
+          "description": "Total losses."
+        },
+        "goals": {
+          "type": "number",
+          "description": "Total goals scored."
+        },
+        "assists": {
+          "type": "number",
+          "description": "Total assists recorded."
+        },
+        "penaltiesWon": {
+          "type": "number",
+          "description": "Total penalty shootouts won."
+        },
+        "trophies": {
+          "type": "array",
+          "description": "Bounded list of earned trophy labels (max 50)."
+        },
+        "settings": {
+          "type": "object",
+          "description": "UserSettings map (language, audio, gameplay, graphics, accessibility)."
+        },
+        "controls": {
+          "type": "object",
+          "description": "ControlBindings map (p1, p2, allowArrowsForP1)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "avatarColor",
+        "avatarEmoji",
+        "preferredTeamId",
+        "badge",
+        "tutorialSeen",
+        "matchesPlayed",
+        "wins",
+        "draws",
+        "losses",
+        "goals",
+        "assists",
+        "penaltiesWon",
+        "trophies",
+        "settings",
+        "controls",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameSave": {
+      "title": "GameSave",
+      "description": "Cloud-saved Career, Player Career, or Tournament snapshot owned by a single player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the save owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "saveType": {
+          "type": "string",
+          "description": "Type of saved game slot.",
+          "enum": ["career", "player_career", "tournament"]
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore map representing the active save state."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "saveType", "payload", "updatedAt"]
+    },
+    "PublicUserTags": {
+      "title": "PublicUserTags",
+      "description": "Public non-PII badge flags (Owner, VIP, Tester) for a FootVerse 27 player. Only the verified app owner can grant or revoke VIP and Tester flags.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown in the tag directory.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "isOwner": {
+          "type": "boolean",
+          "description": "Verified app owner badge (only writable by the app owner for their own UID)."
+        },
+        "isVip": {
+          "type": "boolean",
+          "description": "Cosmetic VIP tag granted by the app owner."
+        },
+        "isTester": {
+          "type": "boolean",
+          "description": "Cosmetic Tester tag granted by the app owner."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "displayName", "isOwner", "isVip", "isTester", "updatedAt"]
+    },
+    "UserDataPack": {
+      "title": "UserDataPack",
+      "description": "Owner-only custom datapack storing modified or newly created clubs, national teams, logos, players, and tournaments.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the datapack owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packId": {
+          "type": "string",
+          "description": "ID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "payload": {
+          "type": "string",
+          "description": "JSON-serialized DataPackRecord string (max 900KB).",
+          "maxLength": 900000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "packId", "payload", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only FootVerse 27 account profile, settings, stats, and tutorial state."
+    },
+    "/users/{userId}/saves/{saveId}": {
+      "schema": { "$ref": "#/entities/GameSave" },
+      "description": "Owner-only cloud save slots (career, player_career, tournament)."
+    },
+    "/users/{userId}/datapacks/{packId}": {
+      "schema": { "$ref": "#/entities/UserDataPack" },
+      "description": "Owner-only custom datapacks (clubs, national teams, logos, players, tournaments)."
+    },
+    "/public_tags/{userId}": {
+      "schema": { "$ref": "#/entities/PublicUserTags" },
+      "description": "Public non-PII Owner, VIP, and Tester badge directory. Writable strictly by the verified app owner for badge flags."
+    }
+  }
+}

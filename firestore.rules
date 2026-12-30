@@ -1,0 +1,236 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAppOwner() {
+      return isVerified() && request.auth.token.email == 'zi.arhouni@gmail.com';
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNonNegNumber(val) {
+      return (val is int || val is float) && val >= 0 && val <= 1000000;
+    }
+
+    function isValidTrophyList(list) {
+      return list is list && list.size() <= 50 && (list.size() == 0 || list[0] is string);
+    }
+
+    function isValidPublicTags(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isBoundedString(data.displayName, 1, 30)
+        && data.isOwner is bool
+        && data.isVip is bool
+        && data.isTester is bool;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isBoundedString(data.displayName, 1, 30)
+        && isBoundedString(data.avatarColor, 4, 16)
+        && isBoundedString(data.avatarEmoji, 1, 16)
+        && isValidId(data.preferredTeamId)
+        && data.preferredTeamId.size() <= 48
+        && data.badge in ['starter', 'striker', 'playmaker', 'champion', 'founder']
+        && data.tutorialSeen is bool
+        && isNonNegNumber(data.matchesPlayed)
+        && isNonNegNumber(data.wins)
+        && isNonNegNumber(data.draws)
+        && isNonNegNumber(data.losses)
+        && isNonNegNumber(data.goals)
+        && isNonNegNumber(data.assists)
+        && isNonNegNumber(data.penaltiesWon)
+        && isValidTrophyList(data.trophies)
+        && data.settings is map
+        && data.settings.keys().size() <= 24
+        && data.controls is map
+        && data.controls.keys().size() <= 8;
+    }
+
+    function isValidGameSave(data, userId, saveId) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.saveType in ['career', 'player_career', 'tournament']
+        && data.saveType == saveId
+        && data.payload is map
+        && data.payload.keys().size() <= 40;
+    }
+
+    // Owner-only user account document (no PII stored; no blanket reads)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isVerified()
+        && isValidUserAccount(incoming(), userId)
+        && incoming().keys().hasAll([
+          'ownerId', 'displayName', 'avatarColor', 'avatarEmoji', 'preferredTeamId',
+          'badge', 'tutorialSeen', 'matchesPlayed', 'wins', 'draws', 'losses',
+          'goals', 'assists', 'penaltiesWon', 'trophies', 'settings', 'controls',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'displayName', 'avatarColor', 'avatarEmoji', 'preferredTeamId',
+          'badge', 'tutorialSeen', 'matchesPlayed', 'wins', 'draws', 'losses',
+          'goals', 'assists', 'penaltiesWon', 'trophies', 'settings', 'controls',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isVerified()
+        && isValidUserAccount(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarColor', 'avatarEmoji', 'preferredTeamId', 'badge',
+          'tutorialSeen', 'matchesPlayed', 'wins', 'draws', 'losses',
+          'goals', 'assists', 'penaltiesWon', 'trophies', 'settings', 'controls',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId) && isVerified();
+
+      // Cloud save slots: career, player_career, tournament
+      match /saves/{saveId} {
+        allow get: if isValidId(userId) && isValidId(saveId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(saveId)
+          && isOwner(userId)
+          && isVerified()
+          && saveId in ['career', 'player_career', 'tournament']
+          && isValidGameSave(incoming(), userId, saveId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().keys().hasAll(['ownerId', 'saveType', 'payload', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'saveType', 'payload', 'updatedAt'])
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(saveId)
+          && isOwner(userId)
+          && isVerified()
+          && saveId in ['career', 'player_career', 'tournament']
+          && isValidGameSave(incoming(), userId, saveId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().saveType == existing().saveType
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(saveId) && isOwner(userId) && isVerified();
+      }
+
+      // Owner-only custom datapacks (clubs, national teams, logos, players, tournaments)
+      match /datapacks/{packId} {
+        allow get: if isValidId(userId) && isValidId(packId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(packId)
+          && isOwner(userId)
+          && isVerified()
+          && incoming().ownerId == request.auth.uid
+          && incoming().ownerId == userId
+          && incoming().packId == packId
+          && incoming().payload is string
+          && incoming().payload.size() <= 900000
+          && incoming().keys().hasAll(['ownerId', 'packId', 'payload', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'packId', 'payload', 'updatedAt'])
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(packId)
+          && isOwner(userId)
+          && isVerified()
+          && incoming().ownerId == existing().ownerId
+          && incoming().packId == existing().packId
+          && incoming().payload is string
+          && incoming().payload.size() <= 900000
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(packId) && isOwner(userId) && isVerified();
+      }
+    }
+
+    // Public non-PII badge flags (Owner, VIP, Tester) — strictly NO email/PII stored here
+    match /public_tags/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isAppOwner();
+
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isValidPublicTags(incoming(), userId)
+        && incoming().keys().hasAll(['ownerId', 'displayName', 'isOwner', 'isVip', 'isTester', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'displayName', 'isOwner', 'isVip', 'isTester', 'updatedAt'])
+        && incoming().updatedAt == request.time
+        && (
+          // Verified app owner may create tag entries for themselves (with isOwner: true) or other players (never granting isOwner to others)
+          (isAppOwner() && incoming().isOwner == (userId == request.auth.uid))
+          // Regular player may only create their own record with all privileged flags forced to false
+          || (isOwner(userId) && incoming().isOwner == false && incoming().isVip == false && incoming().isTester == false)
+        );
+
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidPublicTags(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Verified app owner can manage VIP, Tester, displayName, and keep their own isOwner flag
+          (isAppOwner()
+            && incoming().isOwner == (userId == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'isOwner', 'isVip', 'isTester', 'updatedAt']))
+          // Tier 2: Player can only sync their own displayName, never VIP/Tester/Owner flags
+          || (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isVerified() && (isAppOwner() || isOwner(userId));
+    }
+  }
+}

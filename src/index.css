@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-pitch: #1db954;
+  --color-pitch-hover: #17a348;
+  --color-canvas: #0c1116;
+  --color-surface: #141b23;
+  --color-elevated: #1c2530;
+}
+
+@layer base {
+  :root {
+    --ui-user-scale: 1;
+  }
+
+  html {
+    font-size: calc(16px * var(--ui-user-scale));
+    width: 100%;
+    min-height: 100%;
+  }
+
+  @media (min-width: 1440px) {
+    html {
+      font-size: calc(17px * var(--ui-user-scale));
+    }
+  }
+
+  @media (min-width: 1800px) {
+    html {
+      font-size: calc(18.5px * var(--ui-user-scale));
+    }
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    background-color: #0c1116;
+    color: #f1f5f9;
+    overflow-x: hidden;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Subtle dark scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0c1116;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #273240;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #364558;
+  }
+}
+
+/* Match keyframe animations — compositor only */
+@keyframes goal-banner-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.82);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes view-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-goal-banner {
+  animation: goal-banner-in 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-view-in {
+  animation: view-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-goal-banner,
+  .animate-view-in {
+    animation: none;
+  }
+}

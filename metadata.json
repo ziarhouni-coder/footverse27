@@ -1,0 +1,6 @@
+{
+  "name": "FootVerse 27",
+  "description": "Fast 2D disc-physics 2026/27 football game featuring Kick Off, Practice, Career, Tournament, and real-time Multiplayer modes with top clubs and national teams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
